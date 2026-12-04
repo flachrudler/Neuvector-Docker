@@ -17,7 +17,7 @@ if (!(Test-Path secrets/store_passphrase)) {
     try { $rng.GetBytes($bytes) } finally { $rng.Dispose() }
     [IO.File]::WriteAllText((Join-Path $PWD 'secrets/store_passphrase'), [Convert]::ToBase64String($bytes))
 }
-Invoke-Docker run --rm --mount "type=bind,source=$($PWD.Path)/secrets,target=/secrets" --mount "type=bind,source=$($PWD.Path)/scripts,target=/scripts,readonly" alpine:3.22 sh -ec 'apk add --no-cache openssl && sh /scripts/init-certs.sh /secrets'
+Invoke-Docker run --rm --mount "type=bind,source=$($PWD.Path)/secrets,target=/secrets" --mount "type=bind,source=$($PWD.Path)/scripts,target=/scripts,readonly" alpine:3.22 sh -ec 'apk add --no-cache openssl && tr -d "\r" < /scripts/init-certs.sh > /tmp/init-certs.sh && sh /tmp/init-certs.sh /secrets'
 Invoke-Docker compose config -q
 Invoke-Docker compose pull
 Invoke-Docker compose up -d

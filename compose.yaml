@@ -15,6 +15,9 @@ services:
     volumes:
       - nv-state:/var/neuvector
       - /var/run/docker.sock:/var/run/docker.sock:ro
+      - ./secrets/internal/ca.cert:/etc/neuvector/certs/internal/ca.cert:ro
+      - ./secrets/internal/cert.pem:/etc/neuvector/certs/internal/cert.pem:ro
+      - ./secrets/internal/cert.key:/etc/neuvector/certs/internal/cert.key:ro
       - /proc:/host/proc:ro
       - /sys/fs/cgroup:/host/cgroup:ro
       - ./secrets/store_passphrase:/run/secrets/store_passphrase:ro
@@ -38,5 +41,8 @@ services:
       CLUSTER_JOIN_ADDR: controller
     volumes:
       - /var/run/docker.sock:/var/run/docker.sock:ro
+      - ./secrets/internal/ca.cert:/etc/neuvector/certs/internal/ca.cert:ro
+      - ./secrets/internal/cert.pem:/etc/neuvector/certs/internal/cert.pem:ro
+      - ./secrets/internal/cert.key:/etc/neuvector/certs/internal/cert.key:ro
 volumes:
   nv-state:

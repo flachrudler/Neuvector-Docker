@@ -1,0 +1,42 @@
+name: neuvector
+services:
+  controller:
+    image: neuvector/controller:${NV_VERSION}
+    container_name: neuvector.controller
+    pid: host
+    privileged: true
+    restart: unless-stopped
+    environment:
+      CLUSTER_JOIN_ADDR: controller
+      NV_PLATFORM_INFO: platform=Docker
+      STORE_PASSPHRASE_FILE: /run/secrets/store_passphrase
+    ports:
+      - "${FED_BIND_IP}:11443:11443"
+    volumes:
+      - nv-state:/var/neuvector
+      - /var/run/docker.sock:/var/run/docker.sock:ro
+      - /proc:/host/proc:ro
+      - /sys/fs/cgroup:/host/cgroup:ro
+      - ./secrets/store_passphrase:/run/secrets/store_passphrase:ro
+  manager:
+    image: neuvector/manager:${NV_VERSION}
+    container_name: neuvector.manager
+    restart: unless-stopped
+    depends_on:
+      - controller
+    environment:
+      CTRL_SERVER_IP: controller
+    ports:
+      - "127.0.0.1:8443:8443"
+  scanner:
+    image: neuvector/scanner:latest
+    container_name: neuvector.scanner
+    restart: unless-stopped
+    depends_on:
+      - controller
+    environment:
+      CLUSTER_JOIN_ADDR: controller
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock:ro
+volumes:
+  nv-state:

@@ -2,7 +2,17 @@
 
 Zentrales NeuVector-Management auf Ubuntu 24.04 LTS (amd64). Native Docker-Unterstützung ist abgekündigt; kein Produktionsstandard.
 
-## Installation
+## Windows / Docker Desktop (experimenteller PoC)
+
+Linux-Container aktivieren. In einer Windows-PowerShell das Repository über die lokal konfigurierte autorisierte Clone-URL klonen oder einen vorhandenen Clone aktualisieren. Im Repository ausführen:
+
+```powershell
+powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\deploy.ps1
+```
+
+Die Compose-Datei verwendet ein Docker-Volume für den Zustand und eine lokale Passphrase-Datei. Zugang: https://localhost:8443. Kein zusätzlicher Docker-Daemon erforderlich. Controller ist privilegiert und hat Zugriff auf Docker-Socket und Host-Mounts. Nur in isolierter Testumgebung verwenden; vorhandene Container können für den Controller sichtbar sein. Docker Desktop ist nicht praktisch validiert. Scanner-Update manuell: `docker compose pull scanner` und `docker compose up -d --no-deps scanner`. Kein automatischer Timer unter Windows. Keine Enforcer installiert.
+
+## Installation auf Ubuntu
 
 Vorab `REPO_URL` lokal auf die autorisierte Clone-URL setzen. Privates Repository mit eingerichtetem SSH-Zugang klonen:
 

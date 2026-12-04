@@ -17,6 +17,7 @@ if [[ -e /.dockerenv || -e /run/.containerenv ]]; then
 fi
 NV_VERSION=${NV_VERSION:-5.6.4}
 [[ $NV_VERSION =~ ^5\.[0-9]+\.[0-9]+$ ]] || exit 1
+SOURCE_DIR=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)
 DIR=/opt/neuvector
 STATE=/var/neuvector
 export DEBIAN_FRONTEND=noninteractive
@@ -38,6 +39,7 @@ apt-get install -y docker-ce docker-ce-cli containerd.io docker-buildx-plugin do
 systemctl enable --now docker
 install -d -m 0700 "$DIR" "$DIR/secrets" "$STATE"
 cd "$DIR"
+sh "$SOURCE_DIR/scripts/init-certs.sh" "$DIR/secrets"
 if [[ ! -s secrets/store_passphrase ]]; then
   if [[ -n $(find "$STATE" -mindepth 1 -print -quit) ]]; then
     echo 'Persistenter Zustand vorhanden, aber Schlüssel fehlt.' >&2; exit 1
@@ -67,6 +69,9 @@ services:
     volumes:
       - /var/neuvector:/var/neuvector
       - /var/run/docker.sock:/var/run/docker.sock:ro
+      - ./secrets/internal/ca.cert:/etc/neuvector/certs/internal/ca.cert:ro
+      - ./secrets/internal/cert.pem:/etc/neuvector/certs/internal/cert.pem:ro
+      - ./secrets/internal/cert.key:/etc/neuvector/certs/internal/cert.key:ro
       - /proc:/host/proc:ro
       - /sys/fs/cgroup:/host/cgroup:ro
       - ./secrets/store_passphrase:/run/secrets/store_passphrase:ro
@@ -90,7 +95,16 @@ services:
       CLUSTER_JOIN_ADDR: controller
     volumes:
       - /var/run/docker.sock:/var/run/docker.sock:ro
+      - ./secrets/internal/ca.cert:/etc/neuvector/certs/internal/ca.cert:ro
+      - ./secrets/internal/cert.pem:/etc/neuvector/certs/internal/cert.pem:ro
+      - ./secrets/internal/cert.key:/etc/neuvector/certs/internal/cert.key:ro
 YAML
+fi
+# Migrate existing generated Compose files without replacing custom settings.
+if ! grep -q '/etc/neuvector/certs/internal/ca.cert' compose.yaml; then
+  cp -p compose.yaml compose.yaml.pre-tls
+  sed -i '/^      - \/var\/run\/docker.sock:\/var\/run\/docker.sock:ro$/a\
+      - ./secrets/internal/ca.cert:/etc/neuvector/certs/internal/ca.cert:ro\n      - ./secrets/internal/cert.pem:/etc/neuvector/certs/internal/cert.pem:ro\n      - ./secrets/internal/cert.key:/etc/neuvector/certs/internal/cert.key:ro' compose.yaml
 fi
 chmod 0600 .env compose.yaml
 docker compose config -q
@@ -125,6 +139,9 @@ for ((i=0;i<60;i++)); do
   sleep 3
 done
 docker compose ps
+if docker compose logs --since 30s controller 2>&1 | grep -E 'failed to reload internal certificate|Process ctrl exit status|FATA\|CTL' >/dev/null; then
+  echo 'Controller startup failure detected.' >&2; exit 1
+fi
 if [[ $ready != 1 ]]; then
   echo 'Web-GUI nicht erreichbar; docker compose logs --tail=100 prüfen.' >&2; exit 1
 fi

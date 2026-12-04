@@ -66,3 +66,21 @@ Kein Live-Deployment durchgeführt. Image-Verfügbarkeit, Controller- und Scanne
 - https://docs.docker.com/engine/install/ubuntu/
 - https://open-docs.neuvector.com/deploying/docker/
 - https://open-docs.neuvector.com/navigation/multicluster/
+
+## Interne TLS-Zertifikate
+
+Ab NeuVector 5.4.2 sind eigene interne Zertifikate erforderlich. Beide Installationspfade erzeugen lokal eine CA und ein gemeinsames internes Zertifikat mit SAN und Client-/Server-EKU. Unter Windows wird OpenSSL in einem temporären Alpine-Container ausgeführt. Vorhandene Zertifikate werden validiert und nicht automatisch ersetzt. CA-Schlüssel und Passphrase geschützt sichern; keine Secrets oder Diagnose-Logs committen. Das Leaf-Zertifikat ist 825 Tage gültig. Rotation vor Ablauf separat planen.
+
+Bei einem fehlgeschlagenen initialen Windows-Deployment im Repository-Verzeichnis ausführen:
+
+```cmd
+docker compose down
+git pull --ff-only
+powershell.exe -NoProfile -ExecutionPolicy Bypass -File deploy.ps1
+docker compose ps
+docker compose logs --tail=80 controller scanner manager
+```
+
+Kein `down -v` verwenden. Der Logcheck ist eine erste Fehlererkennung, keine vollständige Funktionsprüfung. Bei einem bereits produktiven Cluster Zertifikatswechsel nur nach Backup und geplantem Wartungsfenster. Docker Desktop bleibt experimentell.
+
+Referenz: https://open-docs.neuvector.com/5.6/deploying/production/internal/

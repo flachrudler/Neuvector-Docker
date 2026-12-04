@@ -4,17 +4,25 @@ Zentrales NeuVector-Management auf Ubuntu 24.04 LTS (amd64). Native Docker-Unter
 
 ## Installation
 
-Privates Repository mit eingerichtetem GitHub-SSH-Zugang klonen:
+Vorab `REPO_URL` lokal auf die autorisierte Clone-URL setzen. Privates Repository mit eingerichtetem SSH-Zugang klonen:
 
 ```bash
 sudo apt-get update
 sudo apt-get install -y git openssh-client
-git clone git@github.com:flachrudler/Neuvector-Docker.git
-cd Neuvector-Docker
+git clone "$REPO_URL" neuvector-docker
+cd neuvector-docker
 sudo bash install-neuvector.sh
 ```
 
 Das Skript installiert Docker Engine und Compose aus dem offiziellen Docker-APT-Repository, Controller, Manager und Scanner. Konfiguration: `/opt/neuvector`, persistenter Zustand: `/var/neuvector`. Bestehende Compose-Datei und .env werden nicht überschrieben. Standardversion 5.6.4; Scanner verwendet latest mit täglichem Update.
+
+## Voraussetzungen
+
+Eigenständiger Ubuntu-Host oder VM mit systemd als PID 1. Ubuntu innerhalb eines Docker-Containers (Docker-in-Docker) wird nicht unterstützt. WSL2 ist für dieses Deployment nicht validiert.
+
+## Datenschutz
+
+Keine personenbezogenen Daten, internen Adressen, Kundeninformationen, Original-Logs oder Secrets versionieren. Beispiele verwenden ausschließlich Platzhalter. Private Sichtbarkeit und Commit-Metadaten separat prüfen.
 
 ## Zugriff
 
@@ -35,13 +43,13 @@ cd /opt/neuvector # als root oder nach sudo -i
 
 Den Schlüssel `/opt/neuvector/secrets/store_passphrase` separat und geschützt sichern. Keine Secrets ins Repository übernehmen. Der Controller ist privilegiert; Docker-Socket-Zugriff ist sicherheitskritisch.
 
-## PSKE
+## Kubernetes
 
-Separates NeuVector-Helm-Deployment erforderlich. Federation über privates Netzwerk/VPN vorbereiten, FED_BIND_IP in /opt/neuvector/.env anpassen. Konkrete Docker-zu-PSKE-Federation, Firewall-Regeln und Kompatibilität im PoC validieren. Keine öffentliche Freigabe.
+Separates NeuVector-Helm-Deployment erforderlich. Federation über privates Netzwerk/VPN vorbereiten, FED_BIND_IP in /opt/neuvector/.env anpassen. Konkrete Docker-zu-Kubernetes-Federation, Firewall-Regeln und Kompatibilität im PoC validieren. Keine öffentliche Freigabe.
 
 ## Validierungsstatus
 
-Kein Live-Deployment durchgeführt. Image-Verfügbarkeit, Controller- und Scanner-Funktion, Verschlüsselung, Federation und PSKE-Kompatibilität vor Einsatz prüfen. HTTPS-Erreichbarkeit allein ist kein vollständiger Healthcheck. Langfristig Kubernetes/K3s bevorzugen.
+Kein Live-Deployment durchgeführt. Image-Verfügbarkeit, Controller- und Scanner-Funktion, Verschlüsselung, Federation und Kubernetes-Kompatibilität vor Einsatz prüfen. HTTPS-Erreichbarkeit allein ist kein vollständiger Healthcheck. Langfristig Kubernetes/K3s bevorzugen.
 
 ## Referenzen
 

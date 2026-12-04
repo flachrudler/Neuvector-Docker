@@ -17,8 +17,13 @@ if (!(Test-Path secrets/store_passphrase)) {
     try { $rng.GetBytes($bytes) } finally { $rng.Dispose() }
     [IO.File]::WriteAllText((Join-Path $PWD 'secrets/store_passphrase'), [Convert]::ToBase64String($bytes))
 }
+Invoke-Docker run --rm --mount "type=bind,source=$($PWD.Path)/secrets,target=/secrets" --mount "type=bind,source=$($PWD.Path)/scripts,target=/scripts,readonly" alpine:3.22 sh -ec 'apk add --no-cache openssl && sh /scripts/init-certs.sh /secrets'
 Invoke-Docker compose config -q
 Invoke-Docker compose pull
 Invoke-Docker compose up -d
 Invoke-Docker compose ps
+Start-Sleep -Seconds 20
+$controllerLogs = & docker compose logs --since 20s controller 2>&1
+if ($LASTEXITCODE -ne 0) { throw 'Controller log check failed.' }
+if ($controllerLogs -match 'failed to reload internal certificate|Process ctrl exit status|FATA\|CTL') { throw 'Controller startup failure detected; inspect local logs.' }
 Write-Host 'Check https://localhost:8443 and verify controller and scanner status. Change initial password immediately.'

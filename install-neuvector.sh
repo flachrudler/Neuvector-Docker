@@ -6,6 +6,15 @@ trap 'echo "ERROR: Zeile $LINENO fehlgeschlagen" >&2' ERR
 . /etc/os-release
 [[ $ID == ubuntu && $VERSION_ID == 24.04 ]] || { echo 'Ubuntu 24.04 LTS erforderlich.'; exit 1; }
 [[ $(dpkg --print-architecture) == amd64 ]] || { echo 'amd64 erforderlich.'; exit 1; }
+if [[ $(cat /proc/1/comm) != systemd || ! -d /run/systemd/system ]]; then
+  echo 'ERROR: Eigenständiger Ubuntu-Host oder VM mit systemd als PID 1 erforderlich.' >&2
+  echo 'Docker-in-Docker wird nicht unterstützt. Keine Pakete installiert.' >&2
+  exit 1
+fi
+if [[ -e /.dockerenv || -e /run/.containerenv ]]; then
+  echo 'ERROR: Installation innerhalb eines Containers wird nicht unterstützt.' >&2
+  exit 1
+fi
 NV_VERSION=${NV_VERSION:-5.6.4}
 [[ $NV_VERSION =~ ^5\.[0-9]+\.[0-9]+$ ]] || exit 1
 DIR=/opt/neuvector
